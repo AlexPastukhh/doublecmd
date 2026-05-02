@@ -9,30 +9,66 @@ uses
 
 implementation
 
-procedure Initialize;
+const
+  PortableConfigFileName = 'doublecmd.inf';
+  ConfigFileMask = '*.cache;*.cfg;*.err;*.json;*.inf;*.ini;*.scf;*.txt;*.xml';
+  UpdaterConfigFileName = 'dcupdater.ini';
+  VisualElementsManifestFileName = 'doublecmd.visualelementsmanifest.xml';
+
+function EnsureDirectoryExists(const DirectoryName: String): Boolean;
+begin
+  Result := mbDirectoryExists(DirectoryName) or mbCreateDir(DirectoryName);
+end;
+
+function IsExcludedConfigFile(const ConfigFileName: String): Boolean;
+begin
+  Result := (ConfigFileName = UpdaterConfigFileName) or
+            (ConfigFileName = VisualElementsManifestFileName);
+end;
+
+procedure MoveConfigFile(const ConfigFileName: String);
+begin
+  mbRenameFile(gpExePath + ConfigFileName, gpGlobalCfgDir + ConfigFileName);
+end;
+
+procedure MoveConfigFiles;
 var
   Index: Integer;
-  AFileName: String;
-  AList: TStringList;
+  ConfigFileName: String;
+  ConfigFileList: TStringList;
+begin
+  ConfigFileList := FindAllFiles(gpExePath, ConfigFileMask);
+  try
+    for Index := 0 to ConfigFileList.Count - 1 do
+    begin
+      ConfigFileName := ExtractFileName(ConfigFileList[Index]);
+
+      if not IsExcludedConfigFile(ConfigFileName) then
+      begin
+        MoveConfigFile(ConfigFileName);
+      end;
+    end;
+  finally
+    ConfigFileList.Free;
+  end;
+end;
+
+procedure Initialize;
+var
+  ConfigDirectory: String;
 begin
   // Double Commander Portable
   // Move settings from executable directory to 'settings' subdirectory
-  if mbFileExists(gpExePath + 'doublecmd.inf') then
+  if not mbFileExists(gpExePath + PortableConfigFileName) then
   begin
-    AFileName:= ExcludeTrailingBackslash(gpGlobalCfgDir);
-    if mbDirectoryExists(AFileName) or mbCreateDir(AFileName) then
-    begin
-      AList:= FindAllFiles(gpExePath, '*.cache;*.cfg;*.err;*.json;*.inf;*.ini;*.scf;*.txt;*.xml');
-      for Index:= 0 to AList.Count - 1 do
-      begin
-        AFileName:= ExtractFileName(AList[Index]);
-        if (AFileName <> 'dcupdater.ini') and (AFileName <> 'doublecmd.visualelementsmanifest.xml') then
-        begin
-          mbRenameFile(gpExePath + AFileName, gpGlobalCfgDir + AFileName);
-        end;
-      end;
-      AList.Free;
-    end;
+    Exit;
+  end;
+
+  ConfigDirectory := ExcludeTrailingBackslash(gpGlobalCfgDir);
+
+  if EnsureDirectoryExists(ConfigDirectory) then
+  begin
+    MoveConfigFiles;
   end;
 end;
 
@@ -40,4 +76,3 @@ initialization
   Initialize;
 
 end.
-
