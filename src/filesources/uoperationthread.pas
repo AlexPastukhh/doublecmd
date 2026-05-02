@@ -5,8 +5,7 @@ unit uOperationThread;
 interface
 
 uses
-  Classes, SysUtils,
-  uFileSourceOperation;
+  Classes, SysUtils, uFileSourceOperation;
 
 type
 
@@ -16,10 +15,10 @@ type
   TOperationThread = class(TThread)
   private
     FOperation: TFileSourceOperation;
-
+    procedure AssignOperation(const Operation: TFileSourceOperation);
+    procedure ExecuteOperationSafely;
   protected
     procedure Execute; override;
-
   public
     {en
        Creates a new thread for executing an operation.
@@ -37,13 +36,17 @@ uses
 constructor TOperationThread.Create(CreateSuspended: Boolean; Operation: TFileSourceOperation);
 begin
   FreeOnTerminate := True;
-  FOperation := Operation;
-  FOperation.AssignThread(Self);
-
+  AssignOperation(Operation);
   inherited Create(CreateSuspended, DefaultStackSize);
 end;
 
-procedure TOperationThread.Execute;
+procedure TOperationThread.AssignOperation(const Operation: TFileSourceOperation);
+begin
+  FOperation := Operation;
+  FOperation.AssignThread(Self);
+end;
+
+procedure TOperationThread.ExecuteOperationSafely;
 begin
   try
     FOperation.Execute;
@@ -53,5 +56,9 @@ begin
   end;
 end;
 
-end.
+procedure TOperationThread.Execute;
+begin
+  ExecuteOperationSafely;
+end;
 
+end.
